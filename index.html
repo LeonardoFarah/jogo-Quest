@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Quest — Jogo de Quiz (360 Perguntas)</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --panel-2: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: rgba(148, 163, 184, 0.2);
+      --accent: #EAB308;
+      --ink: #0f172a;
+      --ok: #16A34A;
+      --bad: #DC2626;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+    }
+    .app {
+      width: 100%;
+      height: 100dvh;
+      display: grid;
+      grid-template-rows: auto auto 1fr auto;
+      gap: 8px;
+      padding: 10px;
+      max-width: 1020px;
+      margin: 0 auto;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 15px;
+      white-space: nowrap;
+    }
+    .brand-badge {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: var(--ink);
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+    }
+    .brand-count {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+    select, .btn {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .btn:hover, select:hover { filter: brightness(1.08); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .themes {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 6px;
+    }
+    @media (max-width: 760px) {
+      .themes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    .theme-btn {
+      border: none;
+      border-radius: 10px;
+      padding: 8px 6px;
+      color: #fff;
+      font-weight: 800;
+      font-size: 12px;
+      justify-content: center;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.45);
+      opacity: 0.72;
+      transition: transform 0.12s ease, opacity 0.12s ease, box-shadow 0.12s ease;
+    }
+    .theme-btn.active {
+      opacity: 1;
+      box-shadow: 0 0 0 2px #fff inset, 0 4px 12px rgba(0,0,0,0.35);
+      transform: translateY(-1px);
+    }
+    .stage {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      overflow: hidden;
+      min-height: 0;
+    }
+    .stage-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--accent);
+      color: var(--ink);
+      font-weight: 900;
+      font-size: 13px;
+    }
+    .chips {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .chip {
+      background: rgba(15, 23, 42, 0.14);
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .stage-body {
+      padding: 14px;
+      display: grid;
+      grid-template-rows: 1fr auto;
+      gap: 10px;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .q-box {
+      border: 1.5px dashed var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 10px;
+      background: rgba(15, 23, 42, 0.65);
+      min-height: 0;
+    }
+    .q-text {
+      font-size: clamp(16px, 2.5vw, 23px);
+      font-weight: 700;
+      line-height: 1.3;
+      max-width: 760px;
+    }
+    .opts {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      width: 100%;
+      max-width: 760px;
+    }
+    @media (max-width: 600px) {
+      .opts { grid-template-columns: 1fr; }
+    }
+    .opt {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      text-align: left;
+    }
+    .opt.correct {
+      background: rgba(22, 163, 74, 0.25);
+      border-color: var(--ok);
+      color: #dcfce7;
+    }
+    .ans-box {
+      border: 1.5px dashed var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      text-align: center;
+      background: rgba(15, 23, 42, 0.45);
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .ans-locked { color: var(--muted); letter-spacing: 0.04em; font-size: 12px; }
+    .primary-btn {
+      background: var(--accent);
+      color: var(--ink);
+      border: none;
+      font-weight: 900;
+      padding: 11px 20px;
+      font-size: 14px;
+      border-radius: 11px;
+    }
+    .footer {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .score-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+      flex-wrap: wrap;
+    }
+    .score-btns { display: flex; gap: 6px; }
+    .btn-ok { background: rgba(22, 163, 74, 0.22); border-color: var(--ok); color: #bbf7d0; }
+    .btn-bad { background: rgba(220, 38, 38, 0.22); border-color: var(--bad); color: #fecaca; }
+    .nav-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .status-msg {
+      font-size: 11px;
+      color: var(--muted);
+      text-align: right;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-badge">Q</span>
+        <span>Quest</span>
+        <span class="brand-count" id="totalQuestionsBadge">360 perguntas</span>
+      </div>
+      <div class="controls">
+        <select id="timerSelect" title="Cronômetro">
+          <option value="0">Tempo: Sem tempo</option>
+          <option value="15">Tempo: 15s</option>
+          <option value="30">Tempo: 30s</option>
+          <option value="45">Tempo: 45s</option>
+        </select>
+        <button class="btn" id="timerToggle" type="button">Iniciar</button>
+        <button class="btn btn-toggle" id="btnRestoreDefaultDb" type="button">Restaurar padrão (360)</button>
+      </div>
+    </header>
+
+    <nav class="themes" id="themeNav"></nav>
+
+    <main class="stage">
+      <div class="stage-head" id="stageHead">
+        <div class="chips">
+          <span class="chip" id="themeChip">Mundo</span>
+          <span class="chip" id="diffChip">Fácil</span>
+          <span class="chip" id="typeChip">Resposta Única</span>
+        </div>
+        <div class="chips">
+          <span class="chip" id="countChip">1/60</span>
+          <span class="chip" id="timerChip">00s</span>
+        </div>
+      </div>
+
+      <div class="stage-body">
+        <div class="q-box" id="qBox">
+          <button class="btn primary-btn" id="showQBtn" type="button">▶ Mostrar pergunta</button>
+          <div class="q-text" id="qText" style="display:none;"></div>
+          <div class="opts" id="optsBox" style="display:none;"></div>
+        </div>
+        <div class="ans-box" id="ansBox">
+          <span class="ans-locked">◉ RESPOSTA BLOQUEADA ATÉ MOSTRAR A PERGUNTA</span>
+        </div>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="score-row">
+        <div class="score-btns">
+          <button class="btn btn-ok" id="hitBtn" type="button">✓ Acertei (+1)</button>
+          <button class="btn btn-bad" id="missBtn" type="button">✕ Errei</button>
+        </div>
+        <div id="scoreText">Acertos: 0 · Usadas: 0/360</div>
+        <div class="status-msg" id="statusMsg">Pronto</div>
+      </div>
+      <div class="nav-row">
+        <button class="btn" id="revealBtn" type="button" disabled>◉ Revelar resposta</button>
+        <button class="btn primary-btn" id="nextBtn" type="button">Próxima pergunta &gt;</button>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "quest_db_v8_360";
+    const LEGACY_KEYS = ["quest_db_v1_60", "quest_db_v2_90", "quest_db_v3_96", "quest_db_v4_156", "quest_db_v5_216", "quest_db_v6_240", "quest_db_v7_300"];
+    const LETTERS = ["A", "B", "C", "D"];
+
+    const DEFAULT_THEMES = [
+      {
+        id: "mundo",
+        name: "Mundo",
+        color: "#EAB308",
+        ink: "#0f172a",
+        questions: [
+          { d: "Fácil", t: "Resposta Única", q: "Qual é o maior oceano do planeta Terra?", a: "Oceano Pacífico" },
+          { d: "Fácil", t: "Resposta Única", q: "Em qual continente fica o deserto do Saara?", a: "África" },
+          { d: "Fácil", t: "Resposta Única", q: "Qual é o país com a maior extensão territorial do mundo?", a: "Rússia" },
+          { d: "Médio", t: "Resposta Única", q: "Qual é a capital da Austrália?", a: "Camberra" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual país africano nunca foi oficialmente colonizado por potências europeias (exceto curta ocupação italiana)?", options: ["Etiópia", "Gana", "Nigéria", "Quênia"], correct: 0, a: "A) Etiópia" },
+          { d: "Fácil", t: "Resposta Única", q: "Qual é o maior rio em volume de água do mundo?", a: "Rio Amazonas" },
+          { d: "Médio", t: "Resposta Única", q: "Qual é a capital do Japão?", a: "Tóquio" },
+          { d: "Médio", t: "Resposta Única", q: "Em qual país fica a Torre Eiffel?", a: "França" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual estreito separa a Ásia da América do Norte?", options: ["Estreito de Gibraltar", "Estreito de Bering", "Estreito de Ormuz", "Estreito de Malaca"], correct: 1, a: "B) Estreito de Bering" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é a capital mais alta do mundo em altitude?", options: ["Quito", "Bogotá", "La Paz", "Cidade do México"], correct: 2, a: "C) La Paz" },
+          { d: "Fácil", t: "Resposta Única", q: "Qual é o menor país do mundo em área territorial?", a: "Vaticano" },
+          { d: "Médio", t: "Resposta Única", q: "Qual é a capital do Canadá?", a: "Ottawa" },
+          { d: "Médio", t: "Resposta Única", q: "Qual é o maior deserto quente do mundo?", a: "Deserto do Saara" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é o país com o maior número de ilhas do mundo?", options: ["Indonésia", "Filipinas", "Suécia", "Noruega"], correct: 2, a: "C) Suécia" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Em qual país fica localizado o Monte Aconcágua, o ponto mais alto das Américas?", options: ["Chile", "Argentina", "Peru", "Bolívia"], correct: 1, a: "B) Argentina" },
+          { d: "Médio", t: "Resposta Única", q: "Qual é o país mais populoso do mundo atualmente?", a: "Índia" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é a capital do Cazaquistão?", options: ["Almaty", "Astana", "Tashkent", "Baku"], correct: 1, a: "B) Astana" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "O Estreito de Ormuz separa o Irã de qual país?", options: ["Catar", "Kuwait", "Omã", "Emirados Árabes Unidos"], correct: 2, a: "C) Omã" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é a montanha mais alta da África?", options: ["Monte Quênia", "Monte Stanley", "Monte Kilimanjaro", "Monte Elgon"], correct: 2, a: "C) Monte Kilimanjaro" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é a capital oficial da Bolívia (sede do governo é La Paz)?", options: ["Cochabamba", "Santa Cruz", "Sucre", "Potosí"], correct: 2, a: "C) Sucre" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual microestado europeu é totalmente cercado pela Itália e fica no Monte Titano?", options: ["Andorra", "San Marino", "Liechtenstein", "Mônaco"], correct: 1, a: "B) San Marino" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é o lago mais profundo do mundo?", options: ["Lago Vitória", "Lago Tanganica", "Lago Baikal", "Lago Superior"], correct: 2, a: "C) Lago Baikal" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Em qual país fica o Deserto de Atacama, considerado o mais árido não polar do planeta?", options: ["Peru", "Chile", "Argentina", "Bolívia"], correct: 1, a: "B) Chile" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual mar interior fica entre a Ucrânia e a Rússia e é ligado ao Mar Negro pelo Estreito de Kerch?", options: ["Mar Cáspio", "Mar de Azov", "Mar de Mármara", "Mar Egeu"], correct: 1, a: "B) Mar de Azov" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é a capital do Butão?", options: ["Katmandu", "Thimphu", "Vientiane", "Colombo"], correct: 1, a: "B) Thimphu" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual arquipélago no Oceano Índico pertence ao Reino Unido e abriga uma base militar em Diego Garcia?", options: ["Comores", "Seicheles", "Arquipélago de Chagos", "Maldivas"], correct: 2, a: "C) Arquipélago de Chagos" },
+          { d: "Fácil", t: "Resposta Única", q: "Qual é o país mais ao sul da América do Sul?", a: "Chile" },
+          { d: "Médio", t: "Resposta Única", q: "Qual é a capital da Noruega?", a: "Oslo" },
+          { d: "Médio", t: "Resposta Única", q: "Qual estreito separa a Espanha de Marrocos?", a: "Estreito de Gibraltar" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual deserto ocupa grande parte do sul da África, abrangendo Botsuana, Namíbia e África do Sul?", options: ["Deserto do Namibe", "Deserto de Calaári", "Deserto de Danakil", "Deserto Líbio"], correct: 1, a: "B) Deserto de Calaári" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é a capital da Armênia?", options: ["Tbilisi", "Erevan", "Baku", "Ancara"], correct: 1, a: "B) Erevan" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual estreito liga o Golfo Pérsico ao Golfo de Omã?", options: ["Estreito de Bab el-Mandeb", "Estreito de Ormuz", "Estreito de Hormuz Norte", "Estreito de Tiran"], correct: 1, a: "B) Estreito de Ormuz" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual país da Oceania tem como capital Ngerulmud?", options: ["Palau", "Nauru", "Tuvalu", "Kiribati"], correct: 0, a: "A) Palau" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é o nome do planalto mais extenso e elevado da Ásia Central?", options: ["Planalto do Decã", "Planalto do Tibete", "Planalto da Anatólia", "Planalto Iraniano"], correct: 1, a: "B) Planalto do Tibete" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Em qual país fica o Lago Titicaca, o lago navegável mais alto do mundo, compartilhado com o Peru?", options: ["Chile", "Bolívia", "Equador", "Colômbia"], correct: 1, a: "B) Bolívia" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual cabo marca o ponto mais ocidental da Europa continental?", options: ["Cabo de São Vicente", "Cabo da Roca", "Cabo Finisterra", "Cabo Ortegal"], correct: 1, a: "B) Cabo da Roca" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é a capital da Moldávia?", options: ["Chisinau", "Bucareste", "Sofia", "Skopje"], correct: 0, a: "A) Chisinau" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual arquipélago vulcânico no Atlântico Norte pertence à Dinamarca?", options: ["Ilhas Faroé", "Shetland", "Órcades", "Açores"], correct: 0, a: "A) Ilhas Faroé" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é o rio que forma a maior parte da fronteira entre os Estados Unidos e o México?", options: ["Rio Colorado", "Rio Grande", "Rio Columbia", "Rio Missouri"], correct: 1, a: "B) Rio Grande" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual país da África Oriental tem como capital Asmara?", options: ["Etiópia", "Eritreia", "Somália", "Sudão"], correct: 1, a: "B) Eritreia" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é o ponto mais baixo da América do Norte (em terra firme)?", options: ["Vale da Morte", "Salton Sea", "Lago Enriquillo", "Depressão de Danakil"], correct: 0, a: "A) Vale da Morte" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual canal artificial liga o Mar Mediterrâneo ao Mar Vermelho?", options: ["Canal do Panamá", "Canal de Suez", "Canal de Kiel", "Canal de Corinto"], correct: 1, a: "B) Canal de Suez" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é a capital do Uzbequistão?", options: ["Bishkek", "Tashkent", "Samarcanda", "Dushanbe"], correct: 1, a: "B) Tashkent" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual ilha no Oceano Índico é conhecida por sua biodiversidade endêmica, incluindo lêmures?", options: ["Sri Lanka", "Madagascar", "Maurício", "Socotorá"], correct: 1, a: "B) Madagascar" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é a capital da Estônia?", options: ["Riga", "Tallinn", "Vilnius", "Helsinque"], correct: 1, a: "B) Tallinn" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual cordilheira separa a França da Espanha?", options: ["Alpes", "Pireneus", "Apeninos", "Cárpatos"], correct: 1, a: "B) Pireneus" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual país da África tem o maior número de fronteiras terrestres (compartilhadas com 9 países)?", options: ["RDC", "Zâmbia", "Tanzânia", "Sudão"], correct: 0, a: "A) RDC" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é a capital do Quirguistão?", options: ["Bishkek", "Almaty", "Astana", "Dushanbe"], correct: 0, a: "A) Bishkek" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual mar banha a costa norte da Rússia e fica ao norte da Noruega?", options: ["Mar de Barents", "Mar Báltico", "Mar Branco", "Mar de Kara"], correct: 0, a: "A) Mar de Barents" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é o nome do estreito que separa a Itália continental da Sicília?", options: ["Estreito de Otranto", "Estreito de Messina", "Estreito de Bonifácio", "Estreito de Dardanelos"], correct: 1, a: "B) Estreito de Messina" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual país da América do Sul tem costa apenas no Oceano Atlântico e não faz fronteira com o Brasil?", options: ["Uruguai", "Chile", "Equador", "Bolívia"], correct: 1, a: "B) Chile" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é a capital do Suriname?", options: ["Georgetown", "Paramaribo", "Caiena", "Port of Spain"], correct: 1, a: "B) Paramaribo" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual deserto frio se estende pelo norte da China e sul da Mongólia?", options: ["Taklamakan", "Gobi", "Karakum", "Kyzylkum"], correct: 1, a: "B) Gobi" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é a capital da Geórgia (Cáucaso)?", options: ["Erevan", "Tbilisi", "Baku", "Batumi"], correct: 1, a: "B) Tbilisi" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual península abriga Portugal e Espanha?", options: ["Península Itálica", "Península Ibérica", "Península Balcânica", "Península Escandinava"], correct: 1, a: "B) Península Ibérica" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é a capital da Namíbia?", options: ["Gaborone", "Windhoek", "Lusaka", "Harare"], correct: 1, a: "B) Windhoek" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual arquipélago equatoriano pertence ao Equador no Oceano Pacífico?", options: ["Ilhas Malvinas", "Ilhas Galápagos", "Ilhas Salomão", "Ilhas Marshall"], correct: 1, a: "B) Ilhas Galápagos" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é o rio mais longo da Europa?", options: ["Rio Danúbio", "Rio Volga", "Rio Reno", "Rio Dnieper"], correct: 1, a: "B) Rio Volga" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual país da Ásia tem como capital Vientiane?", options: ["Camboja", "Laos", "Mianmar", "Tailândia"], correct: 1, a: "B) Laos" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é o ponto mais alto da União Europeia (no maciço do Monte Branco, na fronteira França-Itália)?", options: ["Matterhorn", "Monte Branco", "Monte Rosa", "Grossglockner"], correct: 1, a: "B) Monte Branco" }
+        ]
+      },
+      {
+        id: "artes",
+        name: "Artes e Entretenimento",
+        color: "#DC2626",
+        ink: "#ffffff",
+        questions: [
+          { d: "Fácil", t: "Resposta Única", q: "Quem pintou a obra \"Mona Lisa\"?", a: "Leonardo da Vinci" },
+          { d: "Fácil", t: "Resposta Única", q: "Qual banda britânica lançou o álbum \"Abbey Road\"?", a: "The Beatles" },
+          { d: "Fácil", t: "Resposta Única", q: "Qual é o nome do bruxo protagonista da saga criada por J.K. Rowling?", a: "Harry Potter" },
+          { d: "Médio", t: "Resposta Única", q: "Quem escreveu o romance brasileiro \"Dom Casmurro\"?", a: "Machado de Assis" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual escritor português venceu o Prêmio Nobel de Literatura em 1998?", options: ["Fernando Pessoa", "Eça de Queirós", "José Saramago", "Almeida Garrett"], correct: 2, a: "C) José Saramago" },
+          { d: "Fácil", t: "Resposta Única", q: "Qual pintor espanhol é famoso pelo cubismo e por \"Guernica\"?", a: "Pablo Picasso" },
+          { d: "Médio", t: "Resposta Única", q: "Qual filme venceu o Oscar de Melhor Filme em 1994, dirigido por Robert Zemeckis?", a: "Forrest Gump" },
+          { d: "Médio", t: "Resposta Única", q: "Qual instrumento musical tem 88 teclas em seu padrão moderno?", a: "Piano" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Quem compôs a ópera \"O Barbeiro de Sevilha\"?", options: ["Gioachino Rossini", "Giuseppe Verdi", "Wolfgang Amadeus Mozart", "Richard Wagner"], correct: 0, a: "A) Gioachino Rossini" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Em qual cidade se passa a maior parte do romance \"Crime e Castigo\", de Dostoiévski?", options: ["Moscou", "São Petersburgo", "Kiev", "Varsóvia"], correct: 1, a: "B) São Petersburgo" },
+          { d: "Fácil", t: "Resposta Única", q: "Qual série da Netflix se tornou famosa pelos personagens usarem macacões vermelhos e máscaras de Salvador Dalí?", a: "La Casa de Papel" },
+          { d: "Médio", t: "Resposta Única", q: "Quem é o autor da série de livros \"As Crônicas de Gelo e Fogo\", que inspirou Game of Thrones?", a: "George R. R. Martin" },
+          { d: "Médio", t: "Resposta Única", q: "Qual é o nome do estúdio japonês de animação responsável por \"A Viagem de Chihiro\"?", a: "Studio Ghibli" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Quem compôs as \"Quatro Estações\"?", options: ["Johann Sebastian Bach", "Antonio Vivaldi", "Frédéric Chopin", "Ludwig van Beethoven"], correct: 1, a: "B) Antonio Vivaldi" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual diretor comandou o clássico filme \"Pulp Fiction\" (1994)?", options: ["Martin Scorsese", "Quentin Tarantino", "Christopher Nolan", "David Fincher"], correct: 1, a: "B) Quentin Tarantino" },
+          { d: "Médio", t: "Resposta Única", q: "Quem pintou o quadro \"A Noite Estrelada\"?", a: "Vincent van Gogh" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Quem compôs a ópera \"La Traviata\"?", options: ["Giacomo Puccini", "Giuseppe Verdi", "Richard Wagner", "Wolfgang Mozart"], correct: 1, a: "B) Giuseppe Verdi" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual filme sul-coreano venceu o Oscar de Melhor Filme em 2020?", options: ["Oldboy", "Memórias de um Assassino", "Parasita", "Invasão Zumbi"], correct: 2, a: "C) Parasita" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Quem pintou \"O Grito\" (1893)?", options: ["Edvard Munch", "Vincent van Gogh", "Gustav Klimt", "Egon Schiele"], correct: 0, a: "A) Edvard Munch" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Quem compôs o balé \"A Sagração da Primavera\" (1913)?", options: ["Dmitri Shostakovich", "Igor Stravinsky", "Sergei Prokofiev", "Maurice Ravel"], correct: 1, a: "B) Igor Stravinsky" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual arquiteto projetou o Museu Guggenheim de Bilbao?", options: ["Rem Koolhaas", "Frank Gehry", "Renzo Piano", "Zaha Hadid"], correct: 1, a: "B) Frank Gehry" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Quem escreveu o romance \"Em Busca do Tempo Perdido\"?", options: ["Albert Camus", "Marcel Proust", "André Gide", "Gustave Flaubert"], correct: 1, a: "B) Marcel Proust" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual cineasta japonês dirigiu \"Rashomon\" (1950) e \"Sete Samurais\" (1954)?", options: ["Yasujiro Ozu", "Akira Kurosawa", "Kenji Mizoguchi", "Hayao Miyazaki"], correct: 1, a: "B) Akira Kurosawa" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual pintor holandês do século XVII criou \"A Ronda Noturna\"?", options: ["Johannes Vermeer", "Rembrandt", "Frans Hals", "Pieter Bruegel"], correct: 1, a: "B) Rembrandt" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual peça de William Shakespeare contém o monólogo \"Ser ou não ser\"?", options: ["Macbeth", "Otelo", "Hamlet", "Rei Lear"], correct: 2, a: "C) Hamlet" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual escultor renascentista criou a estátua original de \"Davi\" em mármore (1501–1504)?", options: ["Donatello", "Michelangelo", "Bernini", "Andrea del Verrocchio"], correct: 1, a: "B) Michelangelo" },
+          { d: "Fácil", t: "Resposta Única", q: "Qual compositor alemão escreveu a \"5ª Sinfonia\"?", a: "Ludwig van Beethoven" },
+          { d: "Médio", t: "Resposta Única", q: "Quem escreveu \"Cem Anos de Solidão\"?", a: "Gabriel García Márquez" },
+          { d: "Médio", t: "Resposta Única", q: "Qual filme de Stanley Kubrick se passa em uma estação espacial e um computador chamado HAL 9000?", a: "2001: Uma Odisseia no Espaço" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual arquiteto projetou a Casa da Cascata (Fallingwater) na Pensilvânia?", options: ["Ludwig Mies van der Rohe", "Frank Lloyd Wright", "Le Corbusier", "Alvar Aalto"], correct: 1, a: "B) Frank Lloyd Wright" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Quem compôs a ópera \"Don Giovanni\" (1787)?", options: ["Ludwig van Beethoven", "Wolfgang Amadeus Mozart", "Franz Joseph Haydn", "Christoph Willibald Gluck"], correct: 1, a: "B) Wolfgang Amadeus Mozart" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual romance de Virginia Woolf acompanha um único dia em Londres?", options: ["Orlando", "Mrs. Dalloway", "Ao Farol", "As Ondas"], correct: 1, a: "B) Mrs. Dalloway" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual cineasta italiano dirigiu \"A Doce Vida\" (1960) e \"8½\" (1963)?", options: ["Michelangelo Antonioni", "Federico Fellini", "Luchino Visconti", "Vittorio De Sica"], correct: 1, a: "B) Federico Fellini" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual escultor barroco criou \"O Êxtase de Santa Teresa\" em Roma?", options: ["Gian Lorenzo Bernini", "Francesco Borromini", "Alessandro Algardi", "Pietro da Cortona"], correct: 0, a: "A) Gian Lorenzo Bernini" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Quem escreveu \"Grande Sertão: Veredas\" (1956)?", options: ["Graciliano Ramos", "João Guimarães Rosa", "Jorge Amado", "Clarice Lispector"], correct: 1, a: "B) João Guimarães Rosa" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual compositor russo escreveu a suíte \"Quadros de uma Exposição\"?", options: ["Pyotr Ilyich Tchaikovsky", "Modest Mussorgsky", "Nikolai Rimsky-Korsakov", "Alexander Borodin"], correct: 1, a: "B) Modest Mussorgsky" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Em qual museu de Paris fica exposta a \"Vitória de Samotrácia\"?", options: ["Museu d'Orsay", "Museu do Louvre", "Centro Pompidou", "Museu Rodin"], correct: 1, a: "B) Museu do Louvre" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual dramaturgo norueguês escreveu \"Casa de Bonecas\" (1879)?", options: ["August Strindberg", "Henrik Ibsen", "Anton Tchekhov", "Bertolt Brecht"], correct: 1, a: "B) Henrik Ibsen" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual pintor espanhol do Barroco criou \"As Meninas\" (1656)?", options: ["El Greco", "Diego Velázquez", "Francisco de Goya", "Bartolomé Esteban Murillo"], correct: 1, a: "B) Diego Velázquez" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual filme de Akira Kurosawa adapta \"Rei Lear\" para o Japão feudal?", options: ["Yojimbo", "Ran", "Kagemusha", "Trono Manchado de Sangue"], correct: 1, a: "B) Ran" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Quem compôs a ópera \"Carmen\" (1875)?", options: ["Georges Bizet", "Jules Massenet", "Camille Saint-Saëns", "Claude Debussy"], correct: 0, a: "A) Georges Bizet" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual pintor pós-impressionista criou \"Onde Nós Vamos? De Onde Vimos? Para Onde Vamos?\"?", options: ["Paul Cézanne", "Paul Gauguin", "Henri Matisse", "Georges Seurat"], correct: 1, a: "B) Paul Gauguin" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual romance de Franz Kafka acompanha um agrimensor tentando acessar um castelo?", options: ["O Processo", "O Castelo", "América", "A Metamorfose"], correct: 1, a: "B) O Castelo" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual diretor francês comandou \"Acossado\" (1960), marco da Nouvelle Vague?", options: ["François Truffaut", "Jean-Luc Godard", "Éric Rohmer", "Claude Chabrol"], correct: 1, a: "B) Jean-Luc Godard" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual compositor austríaco escreveu o ciclo de canções \"Winterreise\"?", options: ["Franz Schubert", "Robert Schumann", "Gustav Mahler", "Alban Berg"], correct: 0, a: "A) Franz Schubert" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Em qual cidade fica a Ópera de Sydney, projetada por Jørn Utzon?", options: ["Melbourne", "Sydney", "Brisbane", "Perth"], correct: 1, a: "B) Sydney" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual artista pop norte-americano criou a série \"Campbell's Soup Cans\" (1962)?", options: ["Roy Lichtenstein", "Andy Warhol", "Jasper Johns", "Robert Rauschenberg"], correct: 1, a: "B) Andy Warhol" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual escritor argentino escreveu o conto \"O Aleph\"?", options: ["Julio Cortázar", "Jorge Luis Borges", "Adolfo Bioy Casares", "Ernesto Sabato"], correct: 1, a: "B) Jorge Luis Borges" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual filme de Ingmar Bergman retrata uma partida de xadrez com a Morte?", options: ["Morangos Silvestres", "O Sétimo Selo", "Persona", "Gritos e Sussurros"], correct: 1, a: "B) O Sétimo Selo" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual compositor francês escreveu \"Boléro\" (1928)?", options: ["Claude Debussy", "Maurice Ravel", "Erik Satie", "Francis Poulenc"], correct: 1, a: "B) Maurice Ravel" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual escultor grego da Antiguidade criou o \"Discóbolo\" (conhecido por cópias romanas)?", options: ["Fídias", "Míron", "Praxíteles", "Lisipo"], correct: 1, a: "B) Míron" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual peça de Samuel Beckett tem apenas dois personagens esperando por um título?", options: ["Fim de Jogo", "Esperando Godot", "A Última Gravação", "Dias Felizes"], correct: 1, a: "B) Esperando Godot" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual pintor italiano do Renascimento pintou \"A Escola de Atenas\" no Vaticano?", options: ["Leonardo da Vinci", "Rafael", "Ticiano", "Tintoretto"], correct: 1, a: "B) Rafael" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual cineasta alemão dirigiu \"Metrópolis\" (1927)?", options: ["F.W. Murnau", "Fritz Lang", "Werner Herzog", "Wim Wenders"], correct: 1, a: "B) Fritz Lang" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual romance de Gabriel García Márquez se passa em Macondo?", options: ["O Amor nos Tempos do Cólera", "Cem Anos de Solidão", "Crônica de uma Morte Anunciada", "O Outono do Patriarca"], correct: 1, a: "B) Cem Anos de Solidão" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual compositor tcheco escreveu a Sinfonia \"Do Novo Mundo\" (nº 9)?", options: ["Bedřich Smetana", "Antonín Dvořák", "Leoš Janáček", "Bohuslav Martinů"], correct: 1, a: "B) Antonín Dvořák" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual movimento arquitetônico é associado à escola alemã fundada por Walter Gropius em 1919?", options: ["Art Nouveau", "Bauhaus", "De Stijl", "Brutalismo"], correct: 1, a: "B) Bauhaus" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual poeta chileno escreveu \"Canto Geral\" e \"Vinte Poemas de Amor\"?", options: ["Vicente Huidobro", "Pablo Neruda", "Nicanor Parra", "Gabriela Mistral"], correct: 1, a: "B) Pablo Neruda" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual filme de Francis Ford Coppola encerra a trilogia \"O Poderoso Chefão\"?", options: ["Parte I", "Parte II", "Parte III", "Apocalypse Now"], correct: 2, a: "C) Parte III" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual pintor russo é considerado um dos pioneiros da arte abstrata e escreveu \"Do Espiritual na Arte\"?", options: ["Kazimir Malevich", "Wassily Kandinsky", "Marc Chagall", "Piet Mondrian"], correct: 1, a: "B) Wassily Kandinsky" }
+        ]
+      },
+      {
+        id: "sociedade",
+        name: "Sociedade",
+        color: "#7C3AED",
+        ink: "#ffffff",
+        questions: [
+          { d: "Fácil", t: "Resposta Única", q: "Em que ano foi proclamada a República no Brasil?", a: "1889" },
+          { d: "Fácil", t: "Resposta Única", q: "Qual documento foi assinado no Brasil em 13 de maio de 1888?", a: "Lei Áurea" },
+          { d: "Fácil", t: "Resposta Única", q: "Qual civilização antiga construiu as pirâmides de Gizé?", a: "Egito Antigo" },
+          { d: "Médio", t: "Resposta Única", q: "Qual tratado dividiu as terras recém-descobertas entre Portugal e Espanha em 1494?", a: "Tratado de Tordesilhas" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual imperador romano oficializou o cristianismo como religião permitida no Império?", options: ["Nero", "Augusto", "Constantino", "Marco Aurélio"], correct: 2, a: "C) Constantino" },
+          { d: "Fácil", t: "Resposta Única", q: "Qual organização internacional foi fundada em 1945 para manter a paz mundial?", a: "ONU" },
+          { d: "Médio", t: "Resposta Única", q: "Em que ano caiu o Muro de Berlim?", a: "1989" },
+          { d: "Médio", t: "Resposta Única", q: "Qual filósofo grego foi mestre de Aristóteles?", a: "Platão" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual revolução do século XVIII marcou o início da Idade Contemporânea na França?", options: ["Revolução Gloriosa", "Revolução Francesa", "Revolução Russa", "Revolução Haitiana"], correct: 1, a: "B) Revolução Francesa" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Em qual país surgiu o sistema de escrita cuneiforme?", options: ["Egito", "Mesopotâmia", "Grécia", "Fenícia"], correct: 1, a: "B) Mesopotâmia" },
+          { d: "Fácil", t: "Resposta Única", q: "Em que continente ocorreu a Revolução Industrial no século XVIII?", a: "Europa" },
+          { d: "Médio", t: "Resposta Única", q: "Quem foi o primeiro presidente do Brasil após a Proclamação da República?", a: "Marechal Deodoro da Fonseca" },
+          { d: "Médio", t: "Resposta Única", q: "Qual cidade foi a primeira capital do Brasil?", a: "Salvador" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual tratado oficializou a independência dos Estados Unidos em 1783?", options: ["Tratado de Tordesilhas", "Tratado de Paris", "Tratado de Versalhes", "Tratado de Utreque"], correct: 1, a: "B) Tratado de Paris" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Quem liderou a expedição que realizou a primeira viagem de circum-navegação do globo (concluída por Elcano)?", options: ["Vasco da Gama", "Pedro Álvares Cabral", "Fernão de Magalhães", "Cristóvão Colombo"], correct: 2, a: "C) Fernão de Magalhães" },
+          { d: "Fácil", t: "Resposta Única", q: "Qual civilização construiu a cidade de Machu Picchu?", a: "Incas" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Quem foi o primeiro presidente da África do Sul eleito democraticamente após o Apartheid?", options: ["Thabo Mbeki", "Nelson Mandela", "Desmond Tutu", "Frederik de Klerk"], correct: 1, a: "B) Nelson Mandela" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual filósofo grego foi tutor de Alexandre, o Grande?", options: ["Sócrates", "Platão", "Aristóteles", "Pitágoras"], correct: 2, a: "C) Aristóteles" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Em que cidade foi assinado o tratado que encerrou a Primeira Guerra Mundial com a Alemanha?", options: ["Viena", "Versalhes", "Genebra", "Potsdam"], correct: 1, a: "B) Versalhes" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual documento inglês de 1215 limitou os poderes do rei João Sem-Terra?", options: ["Bill of Rights", "Magna Carta", "Habeas Corpus", "Petition of Right"], correct: 1, a: "B) Magna Carta" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Em que ano ocorreu a Revolução dos Cravos em Portugal?", options: ["1968", "1974", "1976", "1980"], correct: 1, a: "B) 1974" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual economista escreveu \"A Riqueza das Nações\" (1776)?", options: ["David Ricardo", "Adam Smith", "John Maynard Keynes", "Thomas Malthus"], correct: 1, a: "B) Adam Smith" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual império pré-colombiano utilizava o sistema de cordas com nós chamado \"quipu\"?", options: ["Asteca", "Maia", "Inca", "Olmeca"], correct: 2, a: "C) Inca" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual foi a conferência de 1944 que estabeleceu o sistema monetário internacional pós-Segunda Guerra?", options: ["Conferência de Yalta", "Acordos de Bretton Woods", "Conferência de Potsdam", "Tratado de Roma"], correct: 1, a: "B) Acordos de Bretton Woods" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Quem foi o líder da Revolução Haitiana no final do século XVIII?", options: ["Simón Bolívar", "Toussaint Louverture", "José de San Martín", "Emiliano Zapata"], correct: 1, a: "B) Toussaint Louverture" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual sociólogo cunhou o conceito de \"fato social\" e escreveu \"O Suicídio\"?", options: ["Max Weber", "Émile Durkheim", "Karl Marx", "Auguste Comte"], correct: 1, a: "B) Émile Durkheim" },
+          { d: "Fácil", t: "Resposta Única", q: "Qual é o nome do sistema político em que o poder emana do povo?", a: "Democracia" },
+          { d: "Médio", t: "Resposta Única", q: "Em que ano começou a Segunda Guerra Mundial?", a: "1939" },
+          { d: "Médio", t: "Resposta Única", q: "Qual foi a primeira capital dos Estados Unidos após a independência?", a: "Filadélfia" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Em qual cidade foi assinado o tratado de 1992 que criou a União Europeia?", options: ["Amsterdã", "Maastricht", "Nice", "Roma"], correct: 1, a: "B) Maastricht" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual foi o nome da reforma administrativa e econômica na URSS associada a Mikhail Gorbachev nos anos 1980?", options: ["NEP", "Perestroika", "Collectivization", "Ostpolitik"], correct: 1, a: "B) Perestroika" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual civilização da Antiguidade desenvolveu a democracia direta em Atenas no século V a.C.?", options: ["Espartanos", "Atenienses", "Macedônios", "Coríntios"], correct: 1, a: "B) Atenienses" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual tratado de 1713 encerrou a Guerra da Sucessão Espanhola?", options: ["Tratado de Utrecht", "Paz de Ryswick", "Tratado de Aix-la-Chapelle", "Tratado de Nimega"], correct: 0, a: "A) Tratado de Utrecht" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual sociólogo alemão escreveu \"A Ética Protestante e o Espírito do Capitalismo\"?", options: ["Georg Simmel", "Max Weber", "Theodor Adorno", "Jürgen Habermas"], correct: 1, a: "B) Max Weber" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual dinastia governou a China de 1368 a 1644, conhecida pela porcelana azul e branca?", options: ["Dinastia Qing", "Dinastia Ming", "Dinastia Tang", "Dinastia Song"], correct: 1, a: "B) Dinastia Ming" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Em que ano ocorreu a independência do Brasil proclamada por D. Pedro I?", options: ["1808", "1822", "1824", "1831"], correct: 1, a: "B) 1822" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual filósofo político inglês escreveu \"Leviatã\" (1651)?", options: ["John Locke", "Thomas Hobbes", "David Hume", "Jeremy Bentham"], correct: 1, a: "B) Thomas Hobbes" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual império pré-colombiano construiu a cidade de Chichén Itzá na península de Yucatán?", options: ["Asteca", "Maia", "Inca", "Tolteca"], correct: 1, a: "B) Maia" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual acordo de 1978 entre Egito e Israel foi mediado pelos Estados Unidos?", options: ["Acordos de Oslo", "Acordos de Camp David", "Acordos de Genebra", "Tratado de Locarno"], correct: 1, a: "B) Acordos de Camp David" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual movimento intelectual do século XVIII defendia a razão, a ciência e a separação entre Igreja e Estado?", options: ["Escolasticismo", "Iluminismo", "Romantismo", "Humanismo"], correct: 1, a: "B) Iluminismo" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual código jurídico da Antiguidade é atribuído ao rei da Babilônia no século XVIII a.C.?", options: ["Código de Draco", "Código de Hamurabi", "Código de Justiniano", "Lei das Doze Tábuas"], correct: 1, a: "B) Código de Hamurabi" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Em que ano foi assinado o Tratado de Roma que instituiu a Comunidade Econômica Europeia?", options: ["1951", "1957", "1965", "1973"], correct: 1, a: "B) 1957" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Quem liderou a marcha do sal na Índia em 1930 contra o monopólio britânico?", options: ["Jawaharlal Nehru", "Mahatma Gandhi", "Subhas Chandra Bose", "B.R. Ambedkar"], correct: 1, a: "B) Mahatma Gandhi" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual batalha de 1815 encerrou definitivamente o reinado de Napoleão Bonaparte?", options: ["Austerlitz", "Waterloo", "Leipzig", "Borodino"], correct: 1, a: "B) Waterloo" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual filósofo iluminista escreveu \"O Contrato Social\" (1762)?", options: ["Voltaire", "Jean-Jacques Rousseau", "Montesquieu", "Denis Diderot"], correct: 1, a: "B) Jean-Jacques Rousseau" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual conferência de 1814–1815 redesenhou o mapa da Europa após as guerras napoleônicas?", options: ["Congresso de Berlim", "Congresso de Viena", "Conferência de Haia", "Tratado de Paris"], correct: 1, a: "B) Congresso de Viena" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Em que ano foi promulgada a primeira Constituição republicana do Brasil?", options: ["1889", "1891", "1934", "1946"], correct: 1, a: "B) 1891" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual império islâmico teve Constantinopla como capital a partir de 1453?", options: ["Império Safávida", "Império Otomano", "Império Mogol", "Califado Abássida"], correct: 1, a: "B) Império Otomano" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual economista britânico publicou \"Teoria Geral do Emprego, do Juro e da Moeda\" em 1936?", options: ["Friedrich Hayek", "John Maynard Keynes", "Milton Friedman", "Joseph Schumpeter"], correct: 1, a: "B) John Maynard Keynes" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual evento de 1962 colocou EUA e URSS à beira de um conflito nuclear por mísseis em Cuba?", options: ["Bloqueio de Berlim", "Crise dos Mísseis", "Guerra da Coreia", "Incidente de U-2"], correct: 1, a: "B) Crise dos Mísseis" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual carta de 1948 estabeleceu os direitos humanos fundamentais em âmbito global?", options: ["Convenção de Genebra", "Declaração Universal dos Direitos Humanos", "Pacto de Varsóvia", "Carta do Atlântico"], correct: 1, a: "B) Declaração Universal dos Direitos Humanos" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual movimento artístico e literário brasileiro culminou na Semana de Arte Moderna de 1922?", options: ["Parnasianismo", "Modernismo", "Simbolismo", "Realismo"], correct: 1, a: "B) Modernismo" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual tratado de 1919 criou a Liga das Nações?", options: ["Tratado de Saint-Germain", "Tratado de Versalhes", "Tratado de Trianon", "Tratado de Sèvres"], correct: 1, a: "B) Tratado de Versalhes" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual país latino-americano aboliu formalmente suas forças armadas em 1948–1949?", options: ["Uruguai", "Costa Rica", "Panamá", "Chile"], correct: 1, a: "B) Costa Rica" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual reforma religiosa do século XVI foi iniciada por Martinho Lutero em Wittenberg?", options: ["Contrarreforma", "Reforma Protestante", "Cisma do Oriente", "Inquisição"], correct: 1, a: "B) Reforma Protestante" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Em que ano ocorreu a Revolução Russa (Revolução de Outubro)?", options: ["1905", "1917", "1921", "1924"], correct: 1, a: "B) 1917" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual conceito sociológico descreve a perda de coesão social e normas em períodos de crise, segundo Durkheim?", options: ["Alienação", "Anomia", "Habitus", "Hegemonia"], correct: 1, a: "B) Anomia" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual organização econômica regional foi criada pelo Tratado de Assunção em 1991?", options: ["ALCA", "Mercosul", "CAN", "Unasul"], correct: 1, a: "B) Mercosul" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual cidade foi dividida por uma zona desmilitarizada após a Guerra da Coreia em 1953?", options: ["Pequim", "Seul", "Tóquio", "Busan"], correct: 1, a: "B) Seul" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual historiador grego do século V a.C. é conhecido como o \"Pai da História\"?", options: ["Tucídides", "Heródoto", "Xenofonte", "Políbio"], correct: 1, a: "B) Heródoto" }
+        ]
+      },
+      {
+        id: "ciencia",
+        name: "Ciência e Tecnologia",
+        color: "#0EA5E9",
+        ink: "#0f172a",
+        questions: [
+          { d: "Fácil", t: "Resposta Única", q: "Qual é o símbolo químico da água?", a: "H2O" },
+          { d: "Fácil", t: "Resposta Única", q: "Qual é o planeta mais próximo do Sol?", a: "Mercúrio" },
+          { d: "Fácil", t: "Resposta Única", q: "Qual órgão do corpo humano é responsável por bombear o sangue?", a: "Coração" },
+          { d: "Médio", t: "Resposta Única", q: "Qual é o elemento químico de símbolo \"Au\"?", a: "Ouro" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual linguagem de programação é amplamente atribuída à criação da World Wide Web para marcação de páginas?", options: ["HTML", "Python", "C++", "Java"], correct: 0, a: "A) HTML" },
+          { d: "Fácil", t: "Resposta Única", q: "Qual gás as plantas absorvem principalmente para realizar a fotossíntese?", a: "Dióxido de carbono (CO2)" },
+          { d: "Médio", t: "Resposta Única", q: "Qual é a velocidade aproximada da luz no vácuo?", a: "300.000 km/s" },
+          { d: "Médio", t: "Resposta Única", q: "Qual cientista propôs a teoria da relatividade geral?", a: "Albert Einstein" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual partícula subatômica não possui carga elétrica?", options: ["Próton", "Elétron", "Nêutron", "Pósitron"], correct: 2, a: "C) Nêutron" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual protocolo é responsável por traduzir nomes de domínio em endereços IP?", options: ["FTP", "DNS", "SSH", "SMTP"], correct: 1, a: "B) DNS" },
+          { d: "Fácil", t: "Resposta Única", q: "Qual é o maior planeta do Sistema Solar?", a: "Júpiter" },
+          { d: "Médio", t: "Resposta Única", q: "Quantos ossos tem aproximadamente o corpo humano adulto?", a: "206" },
+          { d: "Médio", t: "Resposta Única", q: "Quem é conhecido por formular as três leis do movimento e a lei da gravitação universal?", a: "Isaac Newton" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é o metal líquido em temperatura ambiente (25 °C)?", options: ["Gálio", "Mercúrio", "Césio", "Bromo"], correct: 1, a: "B) Mercúrio" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual empresa lançou o primeiro microprocessador comercial da história (o 4004, em 1971)?", options: ["AMD", "IBM", "Intel", "Motorola"], correct: 2, a: "C) Intel" },
+          { d: "Fácil", t: "Resposta Única", q: "Em que ano foi lançado o primeiro iPhone?", a: "2007" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Quem formulou a teoria da seleção natural junto com Charles Darwin?", options: ["Gregor Mendel", "Alfred Russel Wallace", "Jean-Baptiste Lamarck", "Louis Pasteur"], correct: 1, a: "B) Alfred Russel Wallace" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é o nome da partícula subatômica responsável por conferir massa às outras partículas?", options: ["Neutrino", "Quarks", "Bóson de Higgs", "Fóton"], correct: 2, a: "C) Bóson de Higgs" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Em que ano foi lançada a primeira missão tripulada a pousar na Lua (Apollo 11)?", options: ["1965", "1967", "1969", "1971"], correct: 2, a: "C) 1969" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual cientista descobriu a penicilina em 1928?", options: ["Louis Pasteur", "Alexander Fleming", "Robert Koch", "Paul Ehrlich"], correct: 1, a: "B) Alexander Fleming" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é o elemento químico de número atômico 79?", options: ["Prata", "Ouro", "Platina", "Mercúrio"], correct: 1, a: "B) Ouro" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é a estrutura de dados que opera no princípio LIFO (último a entrar, primeiro a sair)?", options: ["Fila", "Pilha", "Árvore", "Grafo"], correct: 1, a: "B) Pilha" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual físico formulou o princípio da incerteza na mecânica quântica?", options: ["Werner Heisenberg", "Erwin Schrödinger", "Max Planck", "Niels Bohr"], correct: 0, a: "A) Werner Heisenberg" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual organela celular é responsável pela síntese de proteínas?", options: ["Lisossomo", "Ribossomo", "Complexo de Golgi", "Peroxissomo"], correct: 1, a: "B) Ribossomo" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual cientista propôs as equações do eletromagnetismo que unificaram eletricidade, magnetismo e luz?", options: ["Michael Faraday", "James Clerk Maxwell", "Heinrich Hertz", "Nikola Tesla"], correct: 1, a: "B) James Clerk Maxwell" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é o nome do processo pelo qual o RNA mensageiro é usado para sintetizar uma cadeia polipeptídica?", options: ["Replicação", "Transcrição", "Tradução", "Mutação"], correct: 2, a: "C) Tradução" },
+          { d: "Fácil", t: "Resposta Única", q: "Qual é o símbolo químico do ferro na tabela periódica?", a: "Fe" },
+          { d: "Médio", t: "Resposta Única", q: "Qual é o planeta conhecido como \"Planeta Vermelho\"?", a: "Marte" },
+          { d: "Médio", t: "Resposta Única", q: "Qual é a unidade de medida da resistência elétrica?", a: "Ohm" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual princípio da termodinâmica estabelece que a entropia de um sistema isolado tende a não diminuir?", options: ["Lei Zero", "Segunda Lei", "Primeira Lei", "Terceira Lei"], correct: 1, a: "B) Segunda Lei" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é o nome da equação diferencial fundamental da mecânica quântica não relativística?", options: ["Equação de Dirac", "Equação de Schrödinger", "Equação de Klein-Gordon", "Equação de Poisson"], correct: 1, a: "B) Equação de Schrödinger" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual algoritmo de busca em grafos encontra o caminho mais curto em grafos com pesos não negativos?", options: ["DFS", "Dijkstra", "Prim", "Kruskal"], correct: 1, a: "B) Dijkstra" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é o nome do fenômeno em que o núcleo atômico instável emite radiação espontaneamente?", options: ["Fusão nuclear", "Radioatividade", "Ionização", "Cativação"], correct: 1, a: "B) Radioatividade" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Em sistemas operacionais, qual mecanismo evita o deadlock ao exigir que recursos sejam solicitados em ordem?", options: ["Paginação", "Prevenção por ordenação", "Spooling", "Swap"], correct: 1, a: "B) Prevenção por ordenação" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual cientista formulou as leis da hereditariedade a partir de cruzamentos com ervilhas?", options: ["Thomas Hunt Morgan", "Gregor Mendel", "Rosalind Franklin", "Hugo de Vries"], correct: 1, a: "B) Gregor Mendel" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é o código de status HTTP que indica \"Recurso não encontrado\"?", options: ["401", "404", "403", "500"], correct: 1, a: "B) 404" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é o nome da camada mais externa da atmosfera terrestre que transita para o espaço?", options: ["Mesosfera", "Exosfera", "Estratosfera", "Termosfera"], correct: 1, a: "B) Exosfera" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual técnica de edição genética utiliza um sistema bacteriano de RNA guia e nuclease Cas9?", options: ["PCR", "CRISPR-Cas9", "ELISA", "Southern Blot"], correct: 1, a: "B) CRISPR-Cas9" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual constante física representa o quantum de ação na mecânica quântica?", options: ["Constante de Boltzmann", "Constante de Planck", "Constante de Avogadro", "Constante de Faraday"], correct: 1, a: "B) Constante de Planck" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Em banco de dados relacional, qual propriedade garante que transações sejam tudo-ou-nada?", options: ["Atomicidade", "Isolamento", "Durabilidade", "Consistência"], correct: 0, a: "A) Atomicidade" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é o elemento químico mais abundante no universo observável?", options: ["Hélio", "Hidrogênio", "Oxigênio", "Carbono"], correct: 1, a: "B) Hidrogênio" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual teorema estabelece que em um triângulo retângulo o quadrado da hipotenusa é igual à soma dos quadrados dos catetos?", options: ["Teorema de Tales", "Teorema de Pitágoras", "Teorema de Gauss", "Teorema de Fermat"], correct: 1, a: "B) Teorema de Pitágoras" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual camada do modelo OSI é responsável pelo roteamento de pacotes entre redes?", options: ["Enlace", "Rede", "Transporte", "Sessão"], correct: 1, a: "B) Rede" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual enzima sintetiza RNA a partir de um molde de DNA na transcrição?", options: ["DNA polimerase", "RNA polimerase", "Helicase", "Ligase"], correct: 1, a: "B) RNA polimerase" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual efeito explica a mudança aparente de frequência de uma onda devido ao movimento relativo da fonte?", options: ["Efeito Compton", "Efeito Doppler", "Efeito Zeeman", "Efeito Hall"], correct: 1, a: "B) Efeito Doppler" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é a complexidade de tempo média do algoritmo QuickSort?", options: ["O(n)", "O(n log n)", "O(n^2)", "O(log n)"], correct: 1, a: "B) O(n log n)" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é o nome da ligação química formada pelo compartilhamento de pares de elétrons?", options: ["Iônica", "Covalente", "Metálica", "De hidrogênio"], correct: 1, a: "B) Covalente" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual satélite ou telescópio espacial sucedeu o Hubble como principal observatório infravermelho da NASA?", options: ["Spitzer", "James Webb", "Chandra", "Kepler"], correct: 1, a: "B) James Webb" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual estrutura de dados usa o princípio FIFO (primeiro a entrar, primeiro a sair)?", options: ["Pilha", "Fila", "Heap", "Trie"], correct: 1, a: "B) Fila" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual gás nobre é o mais abundante na atmosfera terrestre?", options: ["Neônio", "Argônio", "Criptônio", "Xenônio"], correct: 1, a: "B) Argônio" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual lei da física relaciona corrente, tensão e resistência em um condutor ôhmico?", options: ["Lei de Faraday", "Lei de Ohm", "Lei de Lenz", "Lei de Ampère"], correct: 1, a: "B) Lei de Ohm" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual tipo de memória volátil é usado como memória principal de computadores?", options: ["ROM", "RAM", "SSD", "EEPROM"], correct: 1, a: "B) RAM" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é a unidade SI de capacitância elétrica?", options: ["Henry", "Farad", "Tesla", "Weber"], correct: 1, a: "B) Farad" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual processo celular produz gametas haploides a partir de células diploides?", options: ["Mitose", "Meiose", "Fissão binária", "Apoptose"], correct: 1, a: "B) Meiose" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é o nome do protocolo seguro de transferência de arquivos sobre SSH?", options: ["FTP", "SFTP", "TFTP", "SNMP"], correct: 1, a: "B) SFTP" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual cientista propôs o modelo atômico com órbitas quantizadas para o elétron em 1913?", options: ["Ernest Rutherford", "Niels Bohr", "J.J. Thomson", "John Dalton"], correct: 1, a: "B) Niels Bohr" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual técnica de criptografia usa um par de chaves (pública e privada)?", options: ["AES", "Assimétrica", "ROT13", "CRC"], correct: 1, a: "B) Assimétrica" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é o número de Avogadro aproximado por mol?", options: ["3,14 x 10^23", "6,02 x 10^23", "9,81 x 10^23", "1,60 x 10^23"], correct: 1, a: "B) 6,02 x 10^23" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Em redes, qual máscara de sub-rede corresponde a um bloco /24 IPv4?", options: ["255.255.0.0", "255.255.255.0", "255.0.0.0", "255.255.255.128"], correct: 1, a: "B) 255.255.255.0" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual fenômeno óptico explica a separação da luz branca em cores por um prisma?", options: ["Difração", "Dispersão", "Polarização", "Interferência"], correct: 1, a: "B) Dispersão" }
+        ]
+      },
+      {
+        id: "esportes",
+        name: "Esporte e Lazer",
+        color: "#16A34A",
+        ink: "#ffffff",
+        questions: [
+          { d: "Fácil", t: "Resposta Única", q: "Quantos jogadores de cada time iniciam uma partida oficial de futebol?", a: "11" },
+          { d: "Fácil", t: "Resposta Única", q: "De quantos em quantos anos acontecem os Jogos Olímpicos de Verão?", a: "4 anos" },
+          { d: "Fácil", t: "Resposta Única", q: "Em qual esporte se usa uma raquete e uma peteca?", a: "Badminton" },
+          { d: "Médio", t: "Resposta Única", q: "Qual país venceu a primeira Copa do Mundo de Futebol da FIFA em 1930?", a: "Uruguai" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Quantas peças cada jogador possui no início de uma partida de xadrez?", options: ["12", "14", "16", "18"], correct: 2, a: "C) 16" },
+          { d: "Fácil", t: "Resposta Única", q: "Qual país é conhecido como o berço do futebol moderno?", a: "Inglaterra" },
+          { d: "Médio", t: "Resposta Única", q: "Quantos pontos vale uma cesta de três pontos no basquete?", a: "3 pontos" },
+          { d: "Médio", t: "Resposta Única", q: "Em qual esporte se destaca o termo \"hole-in-one\"?", a: "Golfe" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual tenista detém o recorde de mais títulos de Grand Slam em simples masculinos na Era Aberta até 2024?", options: ["Rafael Nadal", "Roger Federer", "Novak Djokovic", "Pete Sampras"], correct: 2, a: "C) Novak Djokovic" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Em qual cidade foram realizados os Jogos Olímpicos de 1992?", options: ["Seul", "Barcelona", "Atlanta", "Sydney"], correct: 1, a: "B) Barcelona" },
+          { d: "Fácil", t: "Resposta Única", q: "Quantos sets um tenista masculino precisa vencer em uma partida de Grand Slam para ganhar o jogo?", a: "3 sets" },
+          { d: "Médio", t: "Resposta Única", q: "Qual país sediou a Copa do Mundo de Futebol de 2014?", a: "Brasil" },
+          { d: "Médio", t: "Resposta Única", q: "Em qual esporte o jogador Michael Jordan se tornou uma lenda?", a: "Basquete" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual país conquistou mais medalhas de ouro no quadro geral dos Jogos Olímpicos de Tóquio 2020?", options: ["China", "Estados Unidos", "Japão", "Grã-Bretanha"], correct: 1, a: "B) Estados Unidos" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual seleção venceu a Copa do Mundo de Futebol de 1998, realizada na França?", options: ["Brasil", "Itália", "França", "Alemanha"], correct: 2, a: "C) França" },
+          { d: "Fácil", t: "Resposta Única", q: "Quantos jogadores de cada time ficam em quadra no vôlei?", a: "6" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Em qual cidade foram realizados os primeiros Jogos Olímpicos da Era Moderna em 1896?", options: ["Paris", "Londres", "Atenas", "Roma"], correct: 2, a: "C) Atenas" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual piloto brasileiro de Fórmula 1 foi tricampeão mundial nos anos de 1981, 1983 e 1987?", options: ["Emerson Fittipaldi", "Nelson Piquet", "Ayrton Senna", "Rubens Barrichello"], correct: 1, a: "B) Nelson Piquet" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual país venceu a primeira edição da Copa do Mundo de Rugby em 1987?", options: ["África do Sul", "Nova Zelândia", "Austrália", "Inglaterra"], correct: 1, a: "B) Nova Zelândia" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Em qual cidade foi disputada a final da Copa do Mundo de Futebol de 1950 (conhecida como Maracanazo)?", options: ["São Paulo", "Rio de Janeiro", "Belo Horizonte", "Porto Alegre"], correct: 1, a: "B) Rio de Janeiro" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual nadador olímpico detém o recorde de maior número de medalhas de ouro na história dos Jogos?", options: ["Mark Spitz", "Michael Phelps", "Ian Thorpe", "Ryan Lochte"], correct: 1, a: "B) Michael Phelps" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é a pontuação máxima possível em um único frame de sinuca (snooker) sem faltas do oponente?", options: ["147", "155", "167", "180"], correct: 0, a: "A) 147" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Em qual década a Fórmula 1 realizou seu primeiro campeonato mundial oficial?", options: ["1940", "1950", "1960", "1970"], correct: 1, a: "B) 1950" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual ginasta romena recebeu a primeira nota 10,0 perfeita na história olímpica da ginástica artística (1976)?", options: ["Larisa Latynina", "Nadia Comăneci", "Simone Biles", "Olga Korbut"], correct: 1, a: "B) Nadia Comăneci" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual seleção venceu mais Copas do Mundo de Futebol até 2026?", options: ["Alemanha", "Itália", "Brasil", "Argentina"], correct: 2, a: "C) Brasil" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual maratonista queniano estabeleceu o recorde mundial oficial em maratona antes de sua morte em 2024?", options: ["Eliud Kipchoge", "Kelvin Kiptum", "Dennis Kimetto", "Wilson Kipsang"], correct: 1, a: "B) Kelvin Kiptum" },
+          { d: "Fácil", t: "Resposta Única", q: "Em qual esporte se usa o termo \"xeque-mate\"?", a: "Xadrez" },
+          { d: "Médio", t: "Resposta Única", q: "Qual país venceu a Copa do Mundo FIFA de 2022?", a: "Argentina" },
+          { d: "Médio", t: "Resposta Única", q: "Qual é a duração regulamentar de uma partida de futebol (sem acréscimos)?", a: "90 minutos" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Quantas voltas completas tem o circuito de Mônaco no calendário moderno da Fórmula 1 (aproximadamente 78 voltas)?", options: ["66", "71", "78", "84"], correct: 2, a: "C) 78" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual jogador argentino marcou o gol conhecido como \"La Mano de Dios\" na Copa de 1986?", options: ["Lionel Messi", "Diego Maradona", "Mario Kempes", "Gabriel Batistuta"], correct: 1, a: "B) Diego Maradona" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "No boxe, qual é a duração padrão de cada assalto (round) em lutas profissionais masculinas?", options: ["2 minutos", "3 minutos", "4 minutos", "5 minutos"], correct: 1, a: "B) 3 minutos" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual país venceu a primeira Copa do Mundo Feminina da FIFA em 1991?", options: ["Noruega", "Estados Unidos", "Alemanha", "Suécia"], correct: 1, a: "B) Estados Unidos" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "No golfe, qual termo designa uma tacada abaixo do par em um buraco?", options: ["Bogey", "Birdie", "Eagle", "Par"], correct: 1, a: "B) Birdie" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual atleta jamaicano detém os recordes mundiais dos 100 m e 200 m rasos?", options: ["Yohan Blake", "Usain Bolt", "Justin Gatlin", "Asafa Powell"], correct: 1, a: "B) Usain Bolt" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Em qual esporte se disputa a Ryder Cup?", options: ["Tênis", "Golfe", "Críquete", "Polo"], correct: 1, a: "B) Golfe" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual seleção venceu a Eurocopa de 2004 em Portugal?", options: ["Portugal", "Grécia", "França", "República Tcheca"], correct: 1, a: "B) Grécia" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "No tênis de mesa, até quantos pontos vai um set padrão (com diferença mínima de 2)?", options: ["21", "11", "15", "25"], correct: 1, a: "B) 11" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual piloto conquistou sete títulos mundiais de Fórmula 1 empatando com Michael Schumacher?", options: ["Ayrton Senna", "Lewis Hamilton", "Sebastian Vettel", "Alain Prost"], correct: 1, a: "B) Lewis Hamilton" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Em qual cidade fica o estádio de cricket Lord's, frequentemente chamado de \"Lar do Críquete\"?", options: ["Melbourne", "Londres", "Mumbai", "Cidade do Cabo"], correct: 1, a: "B) Londres" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual tenista espanhol venceu 14 títulos de Roland Garros?", options: ["Carlos Alcaraz", "Rafael Nadal", "Sergi Bruguera", "Juan Carlos Ferrero"], correct: 1, a: "B) Rafael Nadal" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Em qual esporte se utiliza o termo \"albatroz\" para três tacadas abaixo do par?", options: ["Golfe", "Curling", "Dardos", "Polo"], correct: 0, a: "A) Golfe" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual seleção venceu a Copa do Mundo de Futebol de 1978?", options: ["Brasil", "Argentina", "Holanda", "Alemanha"], correct: 1, a: "B) Argentina" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Quantas casas tem um tabuleiro oficial de xadrez?", options: ["48", "64", "72", "81"], correct: 1, a: "B) 64" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual nadadora norte-americana conquistou múltiplos ouros olímpicos nos 800 m e 1500 m livre?", options: ["Missy Franklin", "Katie Ledecky", "Amy Van Dyken", "Janet Evans"], correct: 1, a: "B) Katie Ledecky" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Em qual país foi disputada a Copa do Mundo de Rugby de 2019?", options: ["Inglaterra", "Japão", "França", "Nova Zelândia"], correct: 1, a: "B) Japão" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual ciclista venceu sete Tours de France consecutivos (títulos posteriormente anulados)?", options: ["Eddy Merckx", "Lance Armstrong", "Miguel Induráin", "Chris Froome"], correct: 1, a: "B) Lance Armstrong" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "No basquete da NBA, qual é a altura oficial do aro em relação ao piso?", options: ["2,90 m", "3,05 m", "3,15 m", "3,20 m"], correct: 1, a: "B) 3,05 m" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual seleção conquistou a Copa América de 2024?", options: ["Colômbia", "Argentina", "Uruguai", "Brasil"], correct: 1, a: "B) Argentina" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é o nome do torneio anual de tênis disputado na grama em Londres?", options: ["Queen's", "Wimbledon", "Eastbourne", "Halle"], correct: 1, a: "B) Wimbledon" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual clube espanhol detém o recorde de títulos da Liga dos Campeões da UEFA?", options: ["Barcelona", "Real Madrid", "Atlético de Madrid", "Valencia"], correct: 1, a: "B) Real Madrid" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Em qual esporte se disputa a Davis Cup?", options: ["Golfe", "Tênis", "Vela", "Remo"], correct: 1, a: "B) Tênis" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual piloto finlandês foi campeão mundial de Fórmula 1 em 2007 pela Ferrari?", options: ["Mika Häkkinen", "Kimi Räikkönen", "Valtteri Bottas", "Keke Rosberg"], correct: 1, a: "B) Kimi Räikkönen" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Quantos jogadores compõem uma equipe em campo no rugby union?", options: ["13", "15", "11", "7"], correct: 1, a: "B) 15" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual país sediou os Jogos Olímpicos de Inverno de 2018?", options: ["Canadá", "Coreia do Sul", "Rússia", "Itália"], correct: 1, a: "B) Coreia do Sul" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "No vôlei, qual é a altura oficial da rede masculina em competições oficiais?", options: ["2,24 m", "2,43 m", "2,50 m", "2,35 m"], correct: 1, a: "B) 2,43 m" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual boxeador norte-americano encerrou a carreira invicto (50-0) no boxe profissional?", options: ["Muhammad Ali", "Floyd Mayweather Jr.", "Rocky Marciano", "Andre Ward"], correct: 1, a: "B) Floyd Mayweather Jr." },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Em qual cidade ocorreu a final da Copa do Mundo de Futebol de 2006?", options: ["Munique", "Berlim", "Hamburgo", "Dortmund"], correct: 1, a: "B) Berlim" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual atleta etíope quebrou o recorde mundial da maratona em 2023 antes de Kiptum?", options: ["Kenenisa Bekele", "Tigst Assefa", "Haile Gebrselassie", "Tamirat Tola"], correct: 1, a: "B) Tigst Assefa" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é o nome do troféu dado ao campeão da NFL (futebol americano)?", options: ["Stanley Cup", "Vince Lombardi Trophy", "Larry O'Brien Trophy", "Claret Jug"], correct: 1, a: "B) Vince Lombardi Trophy" }
+        ]
+      },
+      {
+        id: "variedades",
+        name: "Variedades",
+        color: "#EA580C",
+        ink: "#ffffff",
+        questions: [
+          { d: "Fácil", t: "Resposta Única", q: "Quantos dias tem um ano bissexto?", a: "366" },
+          { d: "Fácil", t: "Resposta Única", q: "Qual é a cor resultante da mistura de azul com amarelo?", a: "Verde" },
+          { d: "Fácil", t: "Resposta Única", q: "Qual é a moeda oficial da Zona do Euro?", a: "Euro" },
+          { d: "Médio", t: "Resposta Única", q: "Qual é o nome do medo irracional de alturas?", a: "Acrofobia" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Em que país se originou o prato típico conhecido como \"paella\"?", options: ["Itália", "Portugal", "Espanha", "México"], correct: 2, a: "C) Espanha" },
+          { d: "Fácil", t: "Resposta Única", q: "Quantos segundos há em um minuto?", a: "60" },
+          { d: "Médio", t: "Resposta Única", q: "Qual é o idioma oficial do Brasil?", a: "Português" },
+          { d: "Médio", t: "Resposta Única", q: "Qual animal terrestre é considerado o mais rápido do mundo?", a: "Guepardo (Chita)" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual pedra preciosa é conhecida como uma variedade verde do berilo?", options: ["Safira", "Esmeralda", "Topázio", "Rubi"], correct: 1, a: "B) Esmeralda" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é o sistema de numeração de base 16 muito usado em cores da web?", options: ["Octal", "Binário", "Hexadecimal", "Decimal"], correct: 2, a: "C) Hexadecimal" },
+          { d: "Fácil", t: "Resposta Única", q: "Qual é o idioma mais falado nativamente no mundo?", a: "Mandarim (Chinês)" },
+          { d: "Médio", t: "Resposta Única", q: "Qual fruta é usada para fazer o tradicional doce goiabada?", a: "Goiaba" },
+          { d: "Médio", t: "Resposta Única", q: "Quantos minutos há em duas horas e meia?", a: "150 minutos" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "De qual país é originária a dança típica conhecida como \"tango\"?", options: ["Uruguai", "Argentina", "Espanha", "Colômbia"], correct: 1, a: "B) Argentina" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é o único planeta do Sistema Solar cujo nome não vem da mitologia greco-romana?", options: ["Mercúrio", "Vênus", "Terra", "Netuno"], correct: 2, a: "C) Terra" },
+          { d: "Fácil", t: "Resposta Única", q: "Quantas cores existem no arco-íris tradicional?", a: "7" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é o nome da arte japonesa de dobrar papel sem usar tesoura ou cola?", options: ["Ikebana", "Origami", "Bonsai", "Kirigami"], correct: 1, a: "B) Origami" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual especiaria mais cara do mundo é extraída do estigma de uma flor de croco?", options: ["Cardamomo", "Açafrão", "Baunilha", "Anis-estrelado"], correct: 1, a: "B) Açafrão" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é o único mamífero capaz de voar ativamente?", options: ["Esquilo-voador", "Lêmure-voador", "Morcego", "Ornitorrinco"], correct: 2, a: "C) Morcego" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é o alfabeto oficial usado para escrever o idioma grego moderno?", options: ["Cirílico", "Grego", "Latino", "Fenício"], correct: 1, a: "B) Grego" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é o nome do sistema de escrita tátil desenvolvido no século XIX para pessoas cegas?", options: ["Morse", "Braille", "Semáforo", "Esperanto"], correct: 1, a: "B) Braille" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é o instrumento musical de cordas dedilhadas mais antigo associado à música clássica ocidental e ao Renascimento?", options: ["Violoncelo", "Alaúde", "Cravo", "Oboé"], correct: 1, a: "B) Alaúde" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é o nome da escala usada para medir a picância de pimentas?", options: ["Escala de Mohs", "Escala de Scoville", "Escala de Beaufort", "Escala de Richter"], correct: 1, a: "B) Escala de Scoville" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Em qual país surgiu a cerimônia tradicional do chá conhecida como \"chanoyu\"?", options: ["China", "Japão", "Coreia do Sul", "Vietnã"], correct: 1, a: "B) Japão" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual metal é o principal componente das ligas de bronze tradicionais?", options: ["Alumínio", "Cobre", "Zinco", "Níquel"], correct: 1, a: "B) Cobre" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é o nome do famoso relógio astronômico medieval localizado na Cidade Velha de Praga?", options: ["Big Ben", "Orloj", "Zytglogge", "Torre de Belém"], correct: 1, a: "B) Orloj" },
+          { d: "Fácil", t: "Resposta Única", q: "Quantos lados tem um octógono?", a: "8" },
+          { d: "Médio", t: "Resposta Única", q: "Qual é o nome do fenômeno em que a Lua bloqueia totalmente o Sol vista da Terra?", a: "Eclipse solar total" },
+          { d: "Médio", t: "Resposta Única", q: "Qual é a bandeira que tem uma folha de bordo vermelha ao centro?", a: "Canadá" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é o nome da escala de dureza mineral criada em 1812 que vai de 1 (talco) a 10 (diamante)?", options: ["Escala de Mohs", "Escala de Rockwell", "Escala de Brinell", "Escala de Vickers"], correct: 0, a: "A) Escala de Mohs" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é o nome do alfabeto usado para escrever o idioma russo?", options: ["Glagolítico", "Cirílico", "Armênio", "Georgiano"], correct: 1, a: "B) Cirílico" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é o único número de Fibonacci que também é um quadrado perfeito maior que 1?", options: ["8", "144", "21", "34"], correct: 1, a: "B) 144" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é o nome da pedra de fundação usada para decifrar os hieróglifos egípcios?", options: ["Pedra de Scone", "Pedra de Roseta", "Pedra Filosofal", "Obelisco de Luxor"], correct: 1, a: "B) Pedra de Roseta" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Em tipografia, qual é o nome do espaço vertical entre linhas de texto?", options: ["Kerning", "Leading (entrelinha)", "Tracking", "Baseline"], correct: 1, a: "B) Leading (entrelinha)" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é o nome da unidade monetária oficial da Suíça?", options: ["Euro", "Franco suíço", "Coroa", "Marco"], correct: 1, a: "B) Franco suíço" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é o nome do fenômeno de ilusão de ótica em que linhas paralelas parecem convergir ou curvar-se?", options: ["Efeito Stroop", "Ilusão de Hering", "Efeito McGurk", "Efeito Zeigarnik"], correct: 1, a: "B) Ilusão de Hering" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é a ciência que estuda os selos postais e a história postal?", options: ["Numismática", "Filatelia", "Heráldica", "Epigrafia"], correct: 1, a: "B) Filatelia" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é o nome do instrumento de navegação antigo que mede a altura angular de astros acima do horizonte?", options: ["Bússola", "Sextante", "Cronômetro", "Higrômetro"], correct: 1, a: "B) Sextante" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é o nome do sistema de escrita coreano criado no século XV sob o rei Sejong?", options: ["Hanja", "Hangul", "Kana", "Zhuyin"], correct: 1, a: "B) Hangul" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é o nome da liga metálica composta principalmente por cobre e estanho?", options: ["Latão", "Bronze", "Aço", "Peltre"], correct: 1, a: "B) Bronze" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é o significado literal da sigla \"RSVP\" em convites formais?", options: ["Responda por favor", "Reserve seu lugar", "Retorno sem pressa", "Registro de visita"], correct: 0, a: "A) Responda por favor" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é o único número inteiro que não possui representação em algarismos romanos clássicos?", options: ["1", "0", "50", "100"], correct: 1, a: "B) 0" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é a escala usada para medir a força do vento no mar?", options: ["Escala de Richter", "Escala de Beaufort", "Escala de Fujita", "Escala de Mercalli"], correct: 1, a: "B) Escala de Beaufort" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é o nome do tipo de papel japonês tradicional feito à mão com fibras de amoreira?", options: ["Papyrus", "Washi", "Vellum", "Parchment"], correct: 1, a: "B) Washi" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é a ciência que estuda moedas e medalhas antigas?", options: ["Filatelia", "Numismática", "Vexilologia", "Heráldica"], correct: 1, a: "B) Numismática" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é o nome do estudo científico das bandeiras?", options: ["Heráldica", "Vexilologia", "Cartografia", "Cronologia"], correct: 1, a: "B) Vexilologia" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é o nome da técnica de impressão em relevo que usa matrizes de madeira?", options: ["Litografia", "Xilogravura", "Serigrafia", "Calcografia"], correct: 1, a: "B) Xilogravura" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é o idioma oficial mais falado na Suíça?", options: ["Francês", "Alemão", "Italiano", "Romanche"], correct: 1, a: "B) Alemão" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é o nome do relógio mais antigo que mede o tempo pela sombra do Sol?", options: ["Clepsidra", "Relógio de sol", "Ampulheta", "Cronômetro"], correct: 1, a: "B) Relógio de sol" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é o nome da pedra preciosa azul-celeste associada historicamente ao Afeganistão?", options: ["Turquesa", "Lápis-lazúli", "Água-marinha", "Tanzanita"], correct: 1, a: "B) Lápis-lazúli" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Em gastronomia, qual é o nome do corte de legumes em cubos pequenos regulares?", options: ["Julienne", "Brunoise", "Chiffonade", "Bâtonnet"], correct: 1, a: "B) Brunoise" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é o nome do sistema de escrita usado no antigo Egito composto por pictogramas e fonogramas?", options: ["Cuneiforme", "Hieróglifo", "Linear B", "Demótico"], correct: 1, a: "B) Hieróglifo" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é o nome do símbolo tipográfico `&`?", options: ["Asterisco", "E comercial (ampersand)", "Til", "Circunflexo"], correct: 1, a: "B) E comercial (ampersand)" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é o nome do processo de fabricação de vidro soprado com adição de óxidos metálicos para cor?", options: ["Têmpera", "Vidro colorido", "Laminação", "Recozimento"], correct: 1, a: "B) Vidro colorido" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é o nome da medida de brilho ou luminosidade percebida em superfícies?", options: ["Lux", "Candela", "Lúmen", "Watt"], correct: 1, a: "B) Candela" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é o nome do antigo sistema de correio a cavalo usado no Império Persa?", options: ["Pony Express", "Angarium", "Cursus publicus", "Chaski"], correct: 1, a: "B) Angarium" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é o nome da pedra preciosa formada por sílica microcristalina com faixas coloridas?", options: ["Opala", "Ágata", "Ônix", "Quartzo"], correct: 1, a: "B) Ágata" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é o nome do código de barras bidimensional criado pela Denso Wave em 1994?", options: ["UPC", "QR Code", "EAN-13", "Code 128"], correct: 1, a: "B) QR Code" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é o nome do instrumento musical de sopro de madeira com palheta dupla?", options: ["Flauta", "Oboé", "Clarinete", "Saxofone"], correct: 1, a: "B) Oboé" },
+          { d: "Difícil", t: "Múltipla Escolha", q: "Qual é o nome do fenômeno em que um líquido sobe por tubos estreitos contra a gravidade?", options: ["Osmose", "Capilaridade", "Difusão", "Decantação"], correct: 1, a: "B) Capilaridade" }
+        ]
+      }
+    ];
+
+    function cleanupLegacyStorage() {
+      try {
+        LEGACY_KEYS.forEach((k) => localStorage.removeItem(k));
+      } catch (e) {}
+    }
+
+    function cloneDefaultThemes() {
+      return JSON.parse(JSON.stringify(DEFAULT_THEMES));
+    }
+
+    function createInitialState() {
+      const idx = {};
+      const used = {};
+      DEFAULT_THEMES.forEach((t) => {
+        idx[t.id] = 0;
+        used[t.id] = [];
+      });
+      return {
+        themes: cloneDefaultThemes(),
+        currentThemeId: "mundo",
+        indexByTheme: idx,
+        usedByTheme: used,
+        score: 0,
+        shown: false,
+        revealed: false
+      };
+    }
+
+    function loadState() {
+      cleanupLegacyStorage();
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.themes) && parsed.themes.length === 6) {
+            return parsed;
+          }
+        }
+      } catch (e) {}
+      return createInitialState();
+    }
+
+    let state = loadState();
+    let timerInterval = null;
+    let remaining = 0;
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function setStatus(msg) {
+      document.getElementById("statusMsg").textContent = msg;
+    }
+
+    function getTotalQuestions() {
+      return state.themes.reduce((sum, t) => sum + (t.questions ? t.questions.length : 0), 0);
+    }
+
+    function getUsedQuestions() {
+      return Object.values(state.usedByTheme || {}).reduce((sum, arr) => sum + (Array.isArray(arr) ? arr.length : 0), 0);
+    }
+
+    function stopTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+      document.getElementById("timerToggle").textContent = "Iniciar";
+    }
+
+    function startTimer(sec) {
+      stopTimer();
+      remaining = sec;
+      document.getElementById("timerChip").textContent = String(remaining).padStart(2, "0") + "s";
+      if (!sec) return;
+      document.getElementById("timerToggle").textContent = "Pausar";
+      timerInterval = setInterval(() => {
+        remaining -= 1;
+        document.getElementById("timerChip").textContent = String(Math.max(0, remaining)).padStart(2, "0") + "s";
+        if (remaining <= 0) stopTimer();
+      }, 1000);
+    }
+
+    function getCurrentTheme() {
+      return state.themes.find((t) => t.id === state.currentThemeId) || state.themes[0];
+    }
+
+    function renderThemes() {
+      const nav = document.getElementById("themeNav");
+      nav.innerHTML = "";
+      state.themes.forEach((theme) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "btn theme-btn" + (theme.id === state.currentThemeId ? " active" : "");
+        btn.style.background = theme.color;
+        btn.textContent = `${theme.name} (${theme.questions.length})`;
+        btn.onclick = () => {
+          stopTimer();
+          state.currentThemeId = theme.id;
+          state.shown = false;
+          state.revealed = false;
+          document.getElementById("timerChip").textContent = "00s";
+          saveState();
+          render();
+        };
+        nav.appendChild(btn);
+      });
+    }
+
+    function render() {
+      renderThemes();
+      const theme = getCurrentTheme();
+      const qs = theme.questions || [];
+      const idx = Math.min(state.indexByTheme[theme.id] || 0, Math.max(0, qs.length - 1));
+      state.indexByTheme[theme.id] = idx;
+      const q = qs[idx];
+
+      document.documentElement.style.setProperty("--accent", theme.color);
+      document.documentElement.style.setProperty("--ink", theme.ink || "#0f172a");
+
+      const total = getTotalQuestions();
+      const usedTotal = getUsedQuestions();
+      const usedTheme = (state.usedByTheme[theme.id] || []).length;
+
+      document.getElementById("totalQuestionsBadge").textContent = `${total} perguntas`;
+      document.getElementById("themeChip").textContent = theme.name;
+      document.getElementById("diffChip").textContent = q ? q.d : "-";
+      document.getElementById("typeChip").textContent = q ? q.t : "-";
+      document.getElementById("countChip").textContent = `${qs.length ? idx + 1 : 0}/${qs.length} (${usedTheme}/${qs.length} usadas)`;
+      document.getElementById("scoreText").textContent = `Acertos: ${state.score} · Usadas: ${usedTotal}/${total}`;
+
+      const showQBtn = document.getElementById("showQBtn");
+      const qText = document.getElementById("qText");
+      const optsBox = document.getElementById("optsBox");
+      const ansBox = document.getElementById("ansBox");
+      const revealBtn = document.getElementById("revealBtn");
+
+      if (!q) {
+        showQBtn.style.display = "none";
+        qText.style.display = "block";
+        qText.textContent = "Sem perguntas neste tema.";
+        optsBox.style.display = "none";
+        ansBox.innerHTML = "";
+        revealBtn.disabled = true;
+        return;
+      }
+
+      if (!state.shown) {
+        showQBtn.style.display = "inline-flex";
+        qText.style.display = "none";
+        optsBox.style.display = "none";
+        ansBox.innerHTML = '<span class="ans-locked">◉ RESPOSTA BLOQUEADA ATÉ MOSTRAR A PERGUNTA</span>';
+        revealBtn.disabled = true;
+      } else {
+        showQBtn.style.display = "none";
+        qText.style.display = "block";
+        qText.textContent = q.q;
+        revealBtn.disabled = false;
+
+        if (Array.isArray(q.options) && q.options.length > 0) {
+          optsBox.style.display = "grid";
+          optsBox.innerHTML = "";
+          q.options.forEach((opt, i) => {
+            const div = document.createElement("div");
+            const isCorrect = state.revealed && q.correct === i;
+            div.className = "opt" + (isCorrect ? " correct" : "");
+            div.textContent = `${LETTERS[i]}) ${opt}`;
+            optsBox.appendChild(div);
+          });
+        } else {
+          optsBox.style.display = "none";
+          optsBox.innerHTML = "";
+        }
+
+        if (state.revealed) {
+          ansBox.innerHTML = `Resposta correta: <strong>${q.a}</strong>`;
+        } else {
+          ansBox.innerHTML = '<span class="ans-locked">◉ RESPOSTA OCULTA — CLIQUE EM REVELAR RESPOSTA</span>';
+        }
+      }
+    }
+
+    document.getElementById("showQBtn").onclick = () => {
+      const theme = getCurrentTheme();
+      const idx = state.indexByTheme[theme.id] || 0;
+      if (!state.usedByTheme[theme.id]) state.usedByTheme[theme.id] = [];
+      if (!state.usedByTheme[theme.id].includes(idx)) state.usedByTheme[theme.id].push(idx);
+      state.shown = true;
+      state.revealed = false;
+      const secs = Number(document.getElementById("timerSelect").value || 0);
+      if (secs > 0) startTimer(secs);
+      saveState();
+      setStatus("Pergunta revelada.");
+      render();
+    };
+
+    document.getElementById("revealBtn").onclick = () => {
+      stopTimer();
+      state.revealed = true;
+      saveState();
+      setStatus("Resposta exibida.");
+      render();
+    };
+
+    document.getElementById("hitBtn").onclick = () => {
+      state.score += 1;
+      saveState();
+      setStatus("Ponto computado (+1).");
+      render();
+    };
+
+    document.getElementById("missBtn").onclick = () => {
+      saveState();
+      setStatus("Registrado como erro.");
+      render();
+    };
+
+    document.getElementById("nextBtn").onclick = () => {
+      stopTimer();
+      const theme = getCurrentTheme();
+      const qs = theme.questions || [];
+      const idx = state.indexByTheme[theme.id] || 0;
+      state.indexByTheme[theme.id] = qs.length ? (idx + 1) % qs.length : 0;
+      state.shown = false;
+      state.revealed = false;
+      document.getElementById("timerChip").textContent = "00s";
+      saveState();
+      setStatus("Próxima pergunta.");
+      render();
+    };
+
+    document.getElementById("timerToggle").onclick = () => {
+      if (timerInterval) {
+        stopTimer();
+        setStatus("Cronômetro pausado.");
+      } else {
+        const secs = Number(document.getElementById("timerSelect").value || 30) || 30;
+        startTimer(remaining > 0 ? remaining : secs);
+        setStatus("Cronômetro rodando.");
+      }
+    };
+
+    document.getElementById("btnRestoreDefaultDb").onclick = () => {
+      stopTimer();
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (e) {}
+      cleanupLegacyStorage();
+      state = createInitialState();
+      document.getElementById("timerChip").textContent = "00s";
+      saveState();
+      setStatus("Banco v8 (360 perguntas) reiniciado.");
+      render();
+    };
+
+    render();
+  </script>
+</body>
+</html>
